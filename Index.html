@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <title>NTH Geoguessr – Leaderboard</title>
+  <style>
+    :root {
+      --bg: #050814;
+      --panel: #111827;
+      --accent: #fbbf24;
+      --accent-soft: #f59e0b33;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #f97373;
+      --success: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #111827, #020617);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      padding: 1.5rem 2rem 0.75rem;
+      gap: 1.5rem;
+    }
+
+    header img {
+      height: 80px;
+      width: auto;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    header p {
+      margin: 0.1rem 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    nav {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0 2rem 1rem;
+      border-bottom: 1px solid #1f2933;
+      flex-wrap: wrap;
+    }
+
+    nav button {
+      border: none;
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+    }
+
+    nav button span.dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #4b5563;
+    }
+
+    nav button.active span.dot {
+      background: var(--accent);
+    }
+
+    nav button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    nav button:hover {
+      transform: translateY(-1px);
+      background: #111827;
+    }
+
+    main {
+      padding: 1.5rem 2rem 2rem;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+
+    .page-section {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .page-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: linear-gradient(135deg, #020617, #020617, #0f172a);
+      border-radius: 1rem;
+      border: 1px solid #1f2937;
+      padding: 1rem 1.1rem 0.9rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .card h2,
+    .card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid #1f2933;
+      color: var(--muted);
+      gap: 0.25rem;
+    }
+
+    .pill span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+    }
+
+    .pill .dot.accent {
+      background: var(--accent);
+    }
+
+    .pill .dot.success {
+      background: var(--success);
+    }
+
+    .pill .dot.danger {
+      background: var(--danger);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.6rem;
+      font-size: 0.86rem;
+    }
+
+    thead {
+      background: #020617;
+    }
+
+    th,
+    td {
+      padding: 0.35rem 0.35rem;
+      text-align: left;
+      border-bottom: 1px solid #111827;
+    }
+
+    th {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    tbody tr:nth-child(even) {
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    tbody tr:nth-child(odd) {
+      background: rgba(15, 23, 42, 0.3);
+    }
+
+    .rank {
+      font-variant-numeric: tabular-nums;
+      width: 2.5rem;
+    }
+
+    .align-right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subtext {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .highlight {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tag-small {
+      font-size: 0.7rem;
+      padding: 0.1rem 0.35rem;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .tag-small.primary {
+      border-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .warning {
+      color: var(--danger);
+    }
+
+    .leaderboard-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        padding: 1rem 1rem 1.5rem;
+      }
+
+      header {
+        padding: 1.2rem 1rem 0.6rem;
+      }
+
+      nav {
+        padding: 0 1rem 0.8rem;
+      }
+
+      header img {
+        height: 64px;
+      }
+
+      .leaderboard-split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <!-- Bytt src til faktisk filnavn for logoen -->
+    <img src="logo.png" alt="NTH Geoguessr logo" />
+    <div>
+      <h1>NTH Geoguessr</h1>
+      <p>Uoffisiell rangering, statistikk og spillhistorikk</p>
+    </div>
+  </header>
+
+  <nav>
+    <button data-nav="leaderboard" class="active">
+      <span class="dot"></span> Ledertavle
+    </button>
+    <button data-nav="history">
+      <span class="dot"></span> Spillhistorikk
+    </button>
+    <button data-nav="rules">
+      <span class="dot"></span> Spillregler
+    </button>
+  </nav>
+
+  <main>
+    <!-- LEADERSHIP -->
+    <section id="leaderboard-section" class="page-section active">
+      <div class="grid">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <h2>Ukens topp 5</h2>
+            <div class="pill">
+              <span class="dot accent"></span>
+              <span id="current-week-label">Uke</span>
+            </div>
+          </div>
+          <p class="subtext">
+            Viser topp 5 per uke basert på rating (justerte poeng per runde).
+          </p>
+          <div id="weekly-top5"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <h2>Nøkkelstatistikk</h2>
+            <div class="pill">
+              <span class="dot success"></span>
+              Sesongstatistikk
+            </div>
+          </div>
+          <table>
+            <tbody id="stats-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.2rem;">
+        <div
+          style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;"
+        >
+          <h2>Ukentlige ledertavler</h2>
+          <span class="tag-small">Rating per uke</span>
+        </div>
+        <p class="subtext">
+          Velg uke for å se full ledertavle. Trykk på radene for å sammenligne.
+        </p>
+        <div id="weekly-leaderboards"></div>
+      </div>
+
+      <div class="card" style="margin-top:1.2rem;">
+        <div
+          style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;"
+        >
+          <h2>All time ledertavle</h2>
+          <span class="tag-small primary">Rating justert for runder og spillere</span>
+        </div>
+        <p class="subtext">
+          Sortert på rating (justerte poeng per runde). Spillere med færre enn
+          5 runder markeres med <span class="warning">*</span>.
+        </p>
+        <div class="leaderboard-split">
+          <div>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Spiller</th>
+                  <th class="align-right">Rating</th>
+                  <th class="align-right">Runder</th>
+                  <th class="align-right">Seiere</th>
+                </tr>
+              </thead>
+              <tbody id="alltime-table"></tbody>
+            </table>
+          </div>
+          <div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Spiller</th>
+                  <th class="align-right">Beste score</th>
+                  <th class="align-right">Snittplass</th>
+                </tr>
+              </thead>
+              <tbody id="alltime-side-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="history-section" class="page-section">
+      <div class="card">
+        <div
+          style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;"
+        >
+          <h2>Spillhistorikk</h2>
+          <span class="tag-small">Alle runder</span>
+        </div>
+        <p class="subtext">
+          Alle registrerte runder med runde-nummer, spiller, poengsum og plassering.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Runde</th>
+              <th>Spiller</th>
+              <th class="align-right">Poeng</th>
+              <th class="align-right">Plass</th>
+            </tr>
+          </thead>
+          <tbody id="history-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RULES -->
+    <section id="rules-section" class="page-section">
+      <div class="card">
+        <h2>Spillregler & poengsystem</h2>
+        <p class="subtext">
+          Slik beregnes poeng, rating og ledertavler for NTH Geoguessr.
+        </p>
+
+        <h3 style="margin-top:0.9rem;">1. Poeng per plassering</h3>
+        <p class="subtext">
+          Hver runde gir basispoeng etter plassering:
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Plass</th>
+              <th class="align-right">Basispoeng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td class="align-right">10</td></tr>
+            <tr><td>2</td><td class="align-right">8</td></tr>
+            <tr><td>3</td><td class="align-right">6</td></tr>
+            <tr><td>4</td><td class="align-right">5</td></tr>
+            <tr><td>5</td><td class="align-right">4</td></tr>
+            <tr><td>6</td><td class="align-right">3</td></tr>
+            <tr><td>7</td><td class="align-right">2</td></tr>
+            <tr><td>8</td><td class="align-right">1</td></tr>
+            <tr><td>9+</td><td class="align-right">0</td></tr>
+          </tbody>
+        </table>
+
+        <h3 style="margin-top:0.9rem;">2. Justering for antall spillere</h3>
+        <p class="subtext">
+          Det er lettere å vinne når det er få spillere. Derfor justeres
+          basispoengene med en faktor som tar hensyn til hvor mange som deltok
+          i runden:
+        </p>
+        <p class="subtext">
+          <strong>Justert poeng = basispoeng × ( (antall spillere − 1) / (maks
+          antall spillere i sesongen − 1) )</strong>
+        </p>
+        <p class="subtext">
+          I dataene som ligger inne nå er maks antall spillere 12. Spill med
+          færre spillere gir fortsatt poeng, men mindre enn en tilsvarende
+          plassering i en “full” runde.
+        </p>
+
+        <h3 style="margin-top:0.9rem;">3. Rating per spiller</h3>
+        <p class="subtext">
+          For hver spiller beregnes:
+        </p>
+        <ul class="subtext">
+          <li><strong>Sum justerte poeng</strong> over alle runder spilleren har spilt.</li>
+          <li><strong>Runder spilt</strong>.</li>
+        </ul>
+        <p class="subtext">
+          <strong>Rating = sum justerte poeng / runder spilt.</strong>
+        </p>
+        <p class="subtext">
+          Ledertavlene sorteres på rating. Spillere med færre enn 5 runder
+          markeres med <span class="warning">*</span>. Det gjør at systemet er
+          rettferdig både for de som spiller mye og de som spiller sjeldnere.
+        </p>
+
+        <h3 style="margin-top:0.9rem;">4. Uker</h3>
+        <p class="subtext">
+          I eksempelet er rundene gruppert slik:
+        </p>
+        <ul class="subtext">
+          <li>Uke 1: runde 1–3</li>
+          <li>Uke 2: runde 4–6</li>
+          <li>Uke 3: runde 7–9</li>
+        </ul>
+        <p class="subtext">
+          Dette kan enkelt justeres i koden (funksjonen <code>roundToWeek</code>)
+          hvis dere vil bruke faktiske kalenderuker.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // -----------------------------
+    // 1. Data – alle spilte runder
+    // -----------------------------
+    const games = [
+      { round: 1, player: "Markusandre", score: 36688, place: 1 },
+      { round: 1, player: "simonmorken", score: 32221, place: 2 },
+      { round: 1, player: "VictorLSteenberg", score: 29067, place: 3 },
+      { round: 1, player: "Guest #7071", score: 28278, place: 4 },
+      { round: 1, player: "Olla", score: 28224, place: 5 },
+      { round: 1, player: "GEOGABBY69", score: 27669, place: 6 },
+      { round: 1, player: "ingridlfn", score: 25157, place: 7 },
+      { round: 1, player: "manordh", score: 23833, place: 8 },
+      { round: 2, player: "matskart", score: 37022, place: 1 },
+      { round: 2, player: "ingridlfn", score: 30574, place: 2 },
+      { round: 2, player: "Markusandre", score: 29957, place: 3 },
+      { round: 2, player: "manordh", score: 28304, place: 4 },
+      { round: 2, player: "mirjam", score: 22935, place: 5 },
+      { round: 2, player: "simonmorken", score: 21920, place: 6 },
+      { round: 2, player: "Olla", score: 20738, place: 7 },
+      { round: 2, player: "Gunhildjore", score: 20094, place: 8 },
+      { round: 3, player: "simonmorken", score: 30074, place: 1 },
+      { round: 3, player: "manordh", score: 29536, place: 2 },
+      { round: 3, player: "Markusandre", score: 27751, place: 3 },
+      { round: 3, player: "Gunhildjore", score: 24361, place: 4 },
+      { round: 3, player: "GEOGABBY69", score: 24090, place: 5 },
+      { round: 3, player: "Tonnesgr", score: 23077, place: 6 },
+      { round: 3, player: "Olla", score: 22704, place: 7 },
+      { round: 3, player: "ingridlfn", score: 22574, place: 8 },
+      { round: 4, player: "manordh", score: 31239, place: 1 },
+      { round: 4, player: "simonmorken", score: 27248, place: 2 },
+      { round: 4, player: "Olla", score: 26337, place: 3 },
+      { round: 4, player: "ingridlfn", score: 25695, place: 4 },
+      { round: 4, player: "GEOGABBY69", score: 25688, place: 5 },
+      { round: 4, player: "Markusandre", score: 24630, place: 6 },
+      { round: 4, player: "Gunhildjore", score: 22056, place: 7 },
+      { round: 5, player: "Markusandre", score: 36706, place: 1 },
+      { round: 5, player: "Olla", score: 35750, place: 2 },
+      { round: 5, player: "simonmorken", score: 33070, place: 3 },
+      { round: 5, player: "manordh", score: 32590, place: 4 },
+      { round: 5, player: "Gunhildjore", score: 25388, place: 5 },
+      { round: 5, player: "ingridlobis", score: 23979, place: 6 },
+      { round: 6, player: "ingridlobis", score: 31465, place: 1 },
+      { round: 6, player: "Markusandre", score: 29621, place: 2 },
+      { round: 6, player: "simonmorken", score: 26756, place: 3 },
+      { round: 6, player: "Gunhildjore", score: 25554, place: 4 },
+      { round: 6, player: "Olla", score: 24556, place: 5 },
+      { round: 6, player: "manordh", score: 21782, place: 6 },
+      { round: 7, player: "matskart", score: 31755, place: 1 },
+      { round: 7, player: "Olla", score: 30797, place: 2 },
+      { round: 7, player: "manordh", score: 22185, place: 3 },
+      { round: 7, player: "Markusandre", score: 21708, place: 4 },
+      { round: 7, player: "Guest #1095", score: 20895, place: 5 },
+      { round: 7, player: "Gunhildjore", score: 20497, place: 6 },
+      { round: 7, player: "simonmorken", score: 19317, place: 7 },
+      { round: 7, player: "Carmen_erstad", score: 18186, place: 8 },
+      { round: 7, player: "ingridlobis", score: 0, place: 9 },
+      { round: 7, player: "GEOGABBY69", score: 0, place: 10 },
+      { round: 8, player: "Markusandre", score: 35085, place: 1 },
+      { round: 8, player: "VictorLSteenberg", score: 32814, place: 2 },
+      { round: 8, player: "Olla", score: 32709, place: 3 },
+      { round: 8, player: "manordh", score: 31388, place: 4 },
+      { round: 8, player: "Gunhildjore", score: 29997, place: 5 },
+      { round: 8, player: "matskart", score: 29308, place: 6 },
+      { round: 8, player: "Guest #1095", score: 29192, place: 7 },
+      { round: 8, player: "simonmorken", score: 28440, place: 8 },
+      { round: 8, player: "Carmen_erstad", score: 25906, place: 9 },
+      { round: 8, player: "ingridlobis", score: 25747, place: 10 },
+      { round: 8, player: "GEOGABBY69", score: 21861, place: 11 },
+      { round: 8, player: "Tonnesgr", score: 21555, place: 12 },
+      { round: 9, player: "matskart", score: 31784, place: 1 },
+      { round: 9, player: "Gunhildjore", score: 28477, place: 2 },
+      { round: 9, player: "Markusandre", score: 26870, place: 3 },
+      { round: 9, player: "manordh", score: 26068, place: 4 },
+      { round: 9, player: "Tonnesgr", score: 25090, place: 5 },
+      { round: 9, player: "Olla", score: 24778, place: 6 },
+      { round: 9, player: "mskotte", score: 23692, place: 7 },
+      { round: 9, player: "simonmorken", score: 21507, place: 8 }
+    ];
+
+    // -----------------------------
+    // 2. Hjelpefunksjoner
+    // -----------------------------
+    const BASE_POINTS = {
+      1: 10,
+      2: 8,
+      3: 6,
+      4: 5,
+      5: 4,
+      6: 3,
+      7: 2,
+      8: 1
+      // 9+ -> 0
+    };
+
+    function roundToWeek(round) {
+      if (round <= 3) return 1;
+      if (round <= 6) return 2;
+      return 3;
+    }
+
+    function buildPlayerStats(subset) {
+      const playersPerRound = {};
+      subset.forEach((g) => {
+        playersPerRound[g.round] = (playersPerRound[g.round] || 0) + 1;
+      });
+      const maxPlayers = Math.max(...Object.values(playersPerRound));
+
+      const stats = {};
+      subset.forEach((g) => {
+        const nPlayers = playersPerRound[g.round];
+        const base = BASE_POINTS[g.place] || 0;
+        const scaled = base * (nPlayers - 1) / (maxPlayers - 1);
+
+        if (!stats[g.player]) {
+          stats[g.player] = {
+            name: g.player,
+            rounds: 0,
+            wins: 0,
+            totalScaled: 0,
+            totalBase: 0,
+            sumPlace: 0,
+            bestScore: 0,
+            bestScoreRound: null,
+            perRound: [] // { round, place, scaled }
+          };
+        }
+
+        const s = stats[g.player];
+        s.rounds += 1;
+        s.totalScaled += scaled;
+        s.totalBase += base;
+        s.sumPlace += g.place;
+        s.perRound.push({ round: g.round, place: g.place, scaled });
+
+        if (g.place === 1) s.wins += 1;
+        if (g.score > s.bestScore) {
+          s.bestScore = g.score;
+          s.bestScoreRound = g.round;
+        }
+      });
+
+      const MIN_GAMES = 5;
+
+      Object.values(stats).forEach((s) => {
+        s.rating = s.rounds ? s.totalScaled / s.rounds : 0;
+        s.avgPlace = s.rounds ? s.sumPlace / s.rounds : null;
+        s.official = s.rounds >= MIN_GAMES;
+      });
+
+      return { stats, playersPerRound, maxPlayers };
+    }
+
+    function formatNumber(n) {
+      return n.toLocaleString("no-NO");
+    }
+
+    // Longest win streak over consecutive rounds
+    function computeLongestWinStreak(subset) {
+      const winnersByRound = {};
+      subset.forEach((g) => {
+        if (g.place === 1) winnersByRound[g.round] = g.player;
+      });
+      const rounds = Object.keys(winnersByRound)
+        .map(Number)
+        .sort((a, b) => a - b);
+
+      let best = { player: null, length: 0, start: null, end: null };
+      let currentPlayer = null;
+      let length = 0;
+      let start = null;
+      let prevRound = null;
+
+      rounds.forEach((r) => {
+        const player = winnersByRound[r];
+        if (player === currentPlayer && prevRound !== null && r === prevRound + 1) {
+          length += 1;
+        } else {
+          currentPlayer = player;
+          length = 1;
+          start = r;
+        }
+        if (length > best.length) {
+          best = { player: currentPlayer, length, start, end: r };
+        }
+        prevRound = r;
+      });
+      return best;
+    }
+
+    // Best/worst form last 4 rounds (place-based)
+    function computeFormChanges(stats) {
+      const changes = [];
+      for (const s of Object.values(stats)) {
+        const list = [...s.perRound].sort((a, b) => a.round - b.round);
+        if (list.length <= 4) continue;
+
+        const last4 = list.slice(-4);
+        const prev = list.slice(0, -4);
+        if (!prev.length) continue;
+
+        const lastAvg = last4.reduce((sum, x) => sum + x.place, 0) / last4.length;
+        const prevAvg = prev.reduce((sum, x) => sum + x.place, 0) / prev.length;
+        const change = prevAvg - lastAvg; // + = bedre
+
+        changes.push({
+          player: s.name,
+          change,
+          prevAvgPlace: prevAvg,
+          lastAvgPlace: lastAvg
+        });
+      }
+      if (!changes.length) return { best: null, worst: null };
+      changes.sort((a, b) => b.change - a.change);
+      return { best: changes[0], worst: changes[changes.length - 1] };
+    }
+
+    // -----------------------------
+    // 3. Beregninger
+    // -----------------------------
+    const allStatsResult = buildPlayerStats(games);
+    const allStats = allStatsResult.stats;
+
+    // All-time sorted leaderboard
+    const allTimeList = Object.values(allStats).sort((a, b) => {
+      if (a.official !== b.official) return a.official ? -1 : 1;
+      if (b.rating !== a.rating) return b.rating - a.rating;
+      if (b.totalScaled !== a.totalScaled) return b.totalScaled - a.totalScaled;
+      return b.wins - a.wins;
+    });
+
+    // Weekly stats (using roundToWeek)
+    const gamesByWeek = {};
+    games.forEach((g) => {
+      const w = roundToWeek(g.round);
+      (gamesByWeek[w] ||= []).push(g);
+    });
+
+    const weeklyStats = {};
+    Object.entries(gamesByWeek).forEach(([week, subset]) => {
+      const res = buildPlayerStats(subset);
+      const list = Object.values(res.stats).sort(
+        (a, b) => b.rating - a.rating
+      );
+      weeklyStats[week] = list;
+    });
+
+    // Most wins, max score, longest streak, form changes
+    const mostWinsMax = Math.max(...allTimeList.map((p) => p.wins));
+    const mostWinsPlayers = allTimeList.filter((p) => p.wins === mostWinsMax);
+
+    const maxScoreGame = games.reduce((best, g) =>
+      !best || g.score > best.score ? g : best,
+      null
+    );
+
+    const longestStreak = computeLongestWinStreak(games);
+    const formChanges = computeFormChanges(allStats);
+
+    // -----------------------------
+    // 4. Rendering – ledertavler
+    // -----------------------------
+    function renderAllTime() {
+      const tbodyMain = document.getElementById("alltime-table");
+      const tbodySide = document.getElementById("alltime-side-table");
+      tbodyMain.innerHTML = "";
+      tbodySide.innerHTML = "";
+
+      allTimeList.forEach((p, idx) => {
+        const rank = idx + 1;
+        const mark = p.official ? "" : " *";
+
+        const trMain = document.createElement("tr");
+        trMain.innerHTML = `
+          <td class="rank">${rank}</td>
+          <td>${p.name}${mark}</td>
+          <td class="align-right">${p.rating.toFixed(2)}</td>
+          <td class="align-right">${p.rounds}</td>
+          <td class="align-right">${p.wins}</td>
+        `;
+        tbodyMain.appendChild(trMain);
+
+        const trSide = document.createElement("tr");
+        trSide.innerHTML = `
+          <td>${p.name}</td>
+          <td class="align-right">${formatNumber(p.bestScore)}</td>
+          <td class="align-right">${p.avgPlace?.toFixed(2) ?? "-"}</td>
+        `;
+        tbodySide.appendChild(trSide);
+      });
+    }
+
+    function renderWeeklyTop5AndBoards() {
+      const weeklyTop5Div = document.getElementById("weekly-top5");
+      const weeklyBoardsDiv = document.getElementById("weekly-leaderboards");
+      const weekLabel = document.getElementById("current-week-label");
+
+      const weekNumbers = Object.keys(weeklyStats)
+        .map(Number)
+        .sort((a, b) => a - b);
+
+      const latestWeek = weekNumbers[weekNumbers.length - 1];
+      weekLabel.textContent = `Uke ${latestWeek}`;
+
+      // Top 5 for siste uke
+      const latestList = weeklyStats[latestWeek];
+      const top5 = latestList.slice(0, 5);
+      const rowsTop5 = top5
+        .map(
+          (p, idx) => `
+        <tr>
+          <td class="rank">${idx + 1}</td>
+          <td>${p.name}</td>
+          <td class="align-right">${p.rating.toFixed(2)}</td>
+          <td class="align-right">${p.rounds}</td>
+        </tr>`
+        )
+        .join("");
+
+      weeklyTop5Div.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Spiller</th>
+              <th class="align-right">Rating</th>
+              <th class="align-right">Runder</th>
+            </tr>
+          </thead>
+          <tbody>${rowsTop5}</tbody>
+        </table>
+      `;
+
+      // Full ledertavle per uke
+      weeklyBoardsDiv.innerHTML = "";
+      weekNumbers.forEach((w) => {
+        const list = weeklyStats[w];
+        const rows = list
+          .map(
+            (p, idx) => `
+          <tr>
+            <td class="rank">${idx + 1}</td>
+            <td>${p.name}</td>
+            <td class="align-right">${p.rating.toFixed(2)}</td>
+            <td class="align-right">${p.rounds}</td>
+          </tr>`
+          )
+          .join("");
+
+        const wrapper = document.createElement("div");
+        wrapper.style.marginTop = "0.8rem";
+        wrapper.innerHTML = `
+          <h3 style="margin:0 0 0.25rem;">Uke ${w}</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Spiller</th>
+                <th class="align-right">Rating</th>
+                <th class="align-right">Runder</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+        weeklyBoardsDiv.appendChild(wrapper);
+      });
+    }
+
+    function renderStats() {
+      const tbody = document.getElementById("stats-table");
+      tbody.innerHTML = "";
+
+      // Most wins
+      const mostWinsNames = mostWinsPlayers.map((p) => p.name).join(", ");
+
+      const longest =
+        longestStreak.length > 0
+          ? `${longestStreak.player} (${longestStreak.length} på rad, runde ${longestStreak.start}–${longestStreak.end})`
+          : "Ingen sammenhengende seiersrekke ennå";
+
+      const formBest = formChanges.best
+        ? `${formChanges.best.player} (forbedring ${formChanges.best.change.toFixed(
+            2
+          )} plasser i snitt)`
+        : "–";
+
+      const formWorst = formChanges.worst
+        ? `${formChanges.worst.player} (nedgang ${(
+            -formChanges.worst.change
+          ).toFixed(2)} plasser i snitt)`
+        : "–";
+
+      const rows = [
+        [
+          "Flest seiere",
+          `${mostWinsNames} (${mostWinsMax} seiere)`
+        ],
+        [
+          "Høyeste poengsum noen gang",
+          `${maxScoreGame.player} – ${formatNumber(
+            maxScoreGame.score
+          )} poeng (runde ${maxScoreGame.round})`
+        ],
+        ["Lengste vinnstreak", longest],
+        ["Best form siste 4 runder", formBest],
+        ["Verst form siste 4 runder", formWorst]
+      ];
+
+      rows.forEach(([label, value]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${label}</td>
+          <td class="align-right">${value}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById("history-table");
+      tbody.innerHTML = "";
+      const sorted = [...games].sort((a, b) =>
+        a.round === b.round ? a.place - b.place : a.round - b.round
+      );
+      sorted.forEach((g) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${g.round}</td>
+          <td>${g.player}</td>
+          <td class="align-right">${formatNumber(g.score)}</td>
+          <td class="align-right">${g.place}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // -----------------------------
+    // 5. Navigasjon
+    // -----------------------------
+    function setupNavigation() {
+      const buttons = document.querySelectorAll("nav button[data-nav]");
+      const sections = {
+        leaderboard: document.getElementById("leaderboard-section"),
+        history: document.getElementById("history-section"),
+        rules: document.getElementById("rules-section")
+      };
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-nav");
+          buttons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          Object.keys(sections).forEach((key) => {
+            sections[key].classList.toggle("active", key === target);
+          });
+        });
+      });
+    }
+
+    // Init
+    renderAllTime();
+    renderWeeklyTop5AndBoards();
+    renderStats();
+    renderHistory();
+    setupNavigation();
+  </script>
+</body>
+</html>
